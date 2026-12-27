@@ -1,0 +1,45 @@
+{
+  "UUID": "com.luxtinesdg470.codexmeter",
+  "Name": "Codex Meter",
+  "Category": "Codex Meter",
+  "CategoryIcon": "category-icon",
+  "Author": "LuxtineSDG470",
+  "Description": "Unofficial display of remaining five-hour and weekly Codex limits. Requires a local signed-in Codex installation.",
+  "Version": "2.2.4.0",
+  "CodePath": "entry.mjs",
+  "Nodejs": {
+    "Version": "24"
+  },
+  "Icon": "plugin-icon",
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.6"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "com.luxtinesdg470.codexmeter.remaining",
+      "Name": "Remaining 5h + Week",
+      "Icon": "action",
+      "Tooltip": "Customize usage and reset times. Hold to refresh.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "icon",
+          "ShowTitle": false
+        }
+      ],
+      "PropertyInspectorPath": "settings.html",
+      "SupportedInMultiActions": false,
+      "SupportedInKeyLogicActions": false
+    }
+  ],
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json"
+}

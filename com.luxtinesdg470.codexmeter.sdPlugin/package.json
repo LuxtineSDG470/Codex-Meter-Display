@@ -1,0 +1,11 @@
+{
+  "name": "codex-meter",
+  "version": "2.2.4",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "@elgato/streamdeck": "3.0.9"
+  }
+}
+
+

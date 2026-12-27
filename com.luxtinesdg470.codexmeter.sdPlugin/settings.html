@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><style>
+body{background:#282828;color:#eee;font:12px "Segoe UI",sans-serif;margin:6px}nav{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:12px}button,input,select{background:#414141;color:white;border:none;border-radius:4px;padding:5px;min-width:0}button{flex:auto;font-size:11px;padding:6px 2px}button.on{background:#226457}label{display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);align-items:center;margin:6px}input[type=color]{width:100%;padding:1px}input[type=checkbox]{justify-self:start}p{color:#ccc;line-height:1.4}strong{color:#66e7be;overflow-wrap:anywhere}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #66e7be}</style>
+<nav></nav><main></main>
+<script>
+let socket,id,s={},panel=0,info={};
+const defaults={mode:'quota',clock:'12',date:'month',zone:'',layout:'bars',orientation:'rows',session:'5H',week:'7D',font:'Arial',size:1,preset:'custom',background:'solid',border:'none',single:'cycle',double:'layout',hold:'refresh',rotate:0,refresh:60};
+const main=document.querySelector('main'),nav=document.querySelector('nav');
+const actions='cycle:Next view|layout:Next layout|refresh:Refresh|none:Nothing';
+const fields=[
+[['mode','Display','quota:Both percentages|countdown:Countdowns|reset:Exact resets'],['clock','Time','12:12-hour|24:24-hour'],['date','Date','month:Dec 27|day:27 Dec|numeric:12/27'],['zone','Time zone',':System local|America/Chicago:Central|America/New_York:Eastern|America/Denver:Mountain|America/Los_Angeles:Pacific|UTC:UTC']],
+[['layout','Percent style','bars:Bars|ring:Rings|vertical:Vertical bars|text:Text only'],['orientation','Arrangement','rows:Rows|columns:Columns'],['session','Session label','text','5H'],['week','Weekly label','text','7D'],['hide','Hide labels','check'],['font','Font','Arial|Segoe UI|Verdana|Consolas'],['size','Text size','1:Normal|0.85:Small|1.15:Large|1.3:Extra large']],
+[['preset','Theme','custom:Custom|ocean:Ocean|night:Midnight|mint:Mint'],['background','Background','solid:Solid|gradient:Gradient|clear:Transparent|image:Picture'],['bg','Base','color','#091524'],['end','Gradient end','color','#243974'],['fg','Text','color','#eef6ff'],['border','Border','none:None|round:Rounded|square:Square'],['accent','Accent / full','color','#4ce4b6'],['fixed','Fixed color','check'],['high','Blue up to %','number',75],['blue','Blue','color','#53b4ff'],['mid','Yellow up to %','number',50],['yellow','Yellow','color','#ffda65'],['warn','Orange up to %','number',25],['orange','Orange','color','#ff984e'],['low','Red up to %','number',10],['red','Red','color','#ff6177']],
+[['single','Press',actions,'cycle'],['double','Double press',actions,'layout'],['hold','Hold 0.65s',actions,'refresh'],['rotate','Rotate views','0:Off|5:5 seconds|10:10 seconds|30:30 seconds']],
+[['refresh','Refresh','60:60 seconds|15:15 seconds|30:30 seconds|120:2 minutes|300:5 minutes','60']]
+];
+function send(event,payload){if(socket?.readyState===1)socket.send(JSON.stringify({event,context:id,payload,action:'com.luxtinesdg470.codexmeter.remaining'}))}
+function save(){send('setSettings',s)}
+function show(){if(!['quota','countdown','reset'].includes(s.mode))s.mode='quota';
+ nav.replaceChildren();main.replaceChildren();
+ ['Data','Layout','Style','Behavior','Connection'].forEach((title,i)=>{let b=document.createElement('button');b.textContent=title;b.className=panel===i?'on':'';b.setAttribute('aria-pressed',String(panel===i));b.onclick=()=>{panel=i;show()};nav.append(b)});
+ for(let [key,name,type,def] of fields[panel]){
+ if(s.fixed&&['high','blue','mid','yellow','warn','orange','low','red'].includes(key))continue;
+ const label=document.createElement('label');label.textContent=name;
+ let el=document.createElement(type.includes('|')?'select':'input');
+ if(el.tagName==='SELECT'){for(let v of type.split('|')){let [a,b]=v.split(':');el.add(new Option(b||a,a))}el.value=s[key]??defaults[key]??def??el.options[0].value;if(el.selectedIndex<0)el.value=defaults[key]??el.options[0].value}
+ else if(type==='check'){el.type='checkbox';el.checked=!!s[key]}
+ else{el.type=type;el.value=s[key]??def;el.maxLength=6;if(type==='number'){el.min=0;el.max=100}}
+ el.onchange=()=>{
+ if(!el.reportValidity())return;
+ s[key]=type==='check'?el.checked:type==='number'?Number(el.value):el.value;
+ if(['low','warn','mid','high'].includes(key)){const ks=['low','warn','mid','high'],ds=[10,25,50,75],i=ks.indexOf(key);for(let j=i-1;j>=0;j--)s[ks[j]]=Math.min(Number(s[ks[j]]??ds[j]),Number(s[ks[j+1]]));for(let j=i+1;j<4;j++)s[ks[j]]=Math.max(Number(s[ks[j]]??ds[j]),Number(s[ks[j-1]]));}
+ if(key==='preset'&&s.preset!=='custom'){
+ const [bg,end,accent]=({ocean:['#031d37','#064c65','#50e9ff'],night:['#100d21','#312457','#c1a6ff'],mint:['#062321','#16453a','#65efbd']})[s.preset];
+ Object.assign(s,{bg,end,accent,fg:'#ffffff',background:'gradient'})
+ }else if(panel===2)s.preset='custom';
+ save();show()
+ };
+ label.append(el);main.append(label)
+ }
+ if(panel===2&&s.background==='image'){
+ const f=document.createElement('input');f.type='file';f.accept='image/png,image/jpeg';f.setAttribute('aria-label','Background image');const status=document.createElement('p');status.setAttribute('role','status');status.textContent=s.image?'Custom image saved':'Choose a PNG or JPEG (up to 10 MB).';
+ f.onchange=async()=>{const file=f.files[0];if(!file)return;if(file.size>10485760||!['image/png','image/jpeg'].includes(file.type)){status.textContent='Choose a PNG or JPEG up to 10 MB.';return}try{const img=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=canvas.height=144;const side=Math.min(img.width,img.height);canvas.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,144,144);img.close();s.image=canvas.toDataURL('image/jpeg',.83);save();status.textContent='Custom image saved'}catch{status.textContent='Unable to decode image.'}};main.append(f,status);const clear=document.createElement('button');clear.textContent='Remove custom image';clear.onclick=()=>{delete s.image;s.background='solid';save();show()};main.append(clear)
+ }
+ let note=document.createElement('p');note.textContent=['Displays Codex quota only. No conversation requests.','Layout applies to percentages. Vertical bars use columns.','Thresholds adjust automatically to stay ordered. The lowest matching threshold wins.','Press and layout changes last until the key reloads.','Shared polling uses the fastest visible key. Sign in through Codex with ChatGPT.'][panel];main.append(note);
+ if(panel===4){let t=document.createElement('strong');t.textContent=(info.message||'Waiting')+' • Last quota sync '+(info.last||'—');main.append(t)}
+}
+function connectElgatoStreamDeckSocket(port,uuid,event,app,action){
+ id=uuid;s=JSON.parse(action).payload.settings||{};show();
+ socket=new WebSocket('ws://127.0.0.1:'+port);
+ socket.onopen=()=>{socket.send(JSON.stringify({event,uuid}));send('sendToPlugin',{})};
+ socket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(!m||typeof m!=='object')return;if(m.event==='sendToPropertyInspector'){info=m.payload;if(panel===4)show()}if(m.event==='didReceiveSettings'){s=m.payload.settings;show()}}
+}
+</script>
